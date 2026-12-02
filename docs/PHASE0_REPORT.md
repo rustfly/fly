@@ -170,7 +170,7 @@ The full runtime upgrade set requested after review is implemented on a local
 - `net` gated to Linux/Android, so macOS builds pass.
 
 Versions: runact 1.4.0, runact-web 0.3.1 (not yet merged or published).
-Verification on the branch: **232 tests pass** (was 199), doctests pass
+Verification on the branch: **237 tests pass** (was 199), doctests pass
 (1 ignored), and `clippy -D warnings` is clean on Linux and
 `x86_64-apple-darwin --all-targets`.
 

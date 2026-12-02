@@ -20,7 +20,7 @@ proposals below, without adding any web concepts:
 | Platform gating | `net` compiled only on Linux/Android; macOS all-targets check passes |
 
 Versions on the branch: `runact` 1.4.0, `runact-web` 0.3.1. Verification:
-232 lib/integration tests pass (was 199), doctests pass (1 ignored),
+237 lib/integration tests pass (was 199), doctests pass (1 ignored),
 `clippy -D warnings` clean on Linux and `x86_64-apple-darwin --all-targets`.
 
 This is **not merged or published**. FLY continues to target the published
