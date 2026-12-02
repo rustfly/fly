@@ -172,7 +172,8 @@ The full runtime upgrade set requested after review is implemented on a local
 Versions: runact 1.4.0, runact-web 0.3.1 (not yet merged or published).
 Verification on the branch: **237 tests pass** (was 199), doctests pass
 (1 ignored), and `clippy -D warnings` is clean on Linux and
-`x86_64-apple-darwin --all-targets`.
+`x86_64-apple-darwin --all-targets`. An independent review returned **ship**
+after the four initial findings were fixed.
 
 A second spike, `spikes/runact-hardened-bridge`, proves the new APIs under
 Tokio: `RuntimeHandle` spawn, `handle.await`, cross-executor cancellation,
