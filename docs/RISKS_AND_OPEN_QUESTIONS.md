@@ -8,10 +8,10 @@
 |---|---|---|---|---|---|
 | R1 | `runact-web` cannot serve as the HTTP foundation as briefed | certain | high | ADR-0003: hyper transport, narrow compat layer | approved or rejected |
 | R2 | Runact/Tokio context adapter breaks for some I/O pattern | medium | high | test matrix: timers, TCP, SQLx, reqwest, spawn_blocking; document escape hatch | a library panics on a Runact worker |
-| R3 | Cancellation semantics mislead users | high | high | document cooperative-only; admission bound; measured cancellation test; propose upstream waker | a timed-out handler keeps consuming resources |
+| R3 | Cancellation semantics mislead users | high | high | wake-aware token on branch; still cooperative-only; admission bound; measured test | a timed-out handler keeps consuming resources |
 | R4 | Runact timers busy-spin and pin threads | certain if used | high | never use `Runtime::sleep/timeout` per request | CPU burn under timeouts |
-| R5 | Thread oversubscription (Tokio + Runact + actors + compute) | medium | medium | explicit Tokio worker config; propose Runact worker config; benchmark | CPU saturation at low load |
-| R6 | Runact networking is Linux-only (`epoll`, no cfg) | certain on macOS/Windows | medium | document Linux requirement; propose upstream gating; consider CI on Linux only | compile failure on dev machines |
+| R5 | Thread oversubscription (Tokio + Runact + actors + compute) | medium | medium | `RuntimeConfig::async_workers` on branch; explicit Tokio worker config; benchmark | CPU saturation at low load |
+| R6 | Runact networking is Linux-only (`epoll`, no cfg) | addressed on branch | medium | `net` is cfg-gated to Linux/Android; macOS all-targets check passes; document that HTTP transport is FLY's, not Runact's | compile failure on dev machines |
 | R7 | Cross-executor overhead unacceptable | medium | high | benchmark early; optimize hops; upstream async join | plaintext gap > 10% |
 | R8 | Two-executor debugging is hard | medium | medium | request id + spans across both; instrument spawn/completion | hard-to-reproduce stalls |
 | R9 | `fly` crate name taken | certain | medium | `fly-framework` package, `fly` lib | publish blocked otherwise |
@@ -67,8 +67,9 @@
 - **Options:** (A) cooperative-only with admission bounds and clear docs;
   (B) wait for a wake-aware `CancellationToken` in Runact; (C) FLY-local
   cancellation primitive with wakers.
-- **Recommendation:** A now; propose (B) upstream; consider (C) only if
-  upstream declines and the need is proven. Do not claim forced abort.
+- **Recommendation:** A now. The hardening branch implements (B): a wake-aware
+  token, so `cancelled().await` and `select!` work. Termination is still
+  cooperative; do not claim forced abort.
 - **Blocks:** timeout middleware semantics (not implementation).
 
 ### Q5. Tokio worker configuration

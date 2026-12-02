@@ -79,17 +79,34 @@ Negative:
 | Require Runact async join/waker before starting | Blocks FLY on upstream work that has workarounds |
 | Fork Runact to add a Tokio context to workers | Unmaintainable coupling; violates project boundaries |
 
-## Upstream proposals (optional, not prerequisites)
+## Upstream proposals — implemented on a branch (2026-12-02)
 
-1. Wake-aware `CancellationToken` (AtomicWaker).
-2. `TaskHandle` async join.
-3. Real timer driver (no thread-per-sleep, no busy poll).
-4. `Runtime::drain_tasks(deadline)` / live task count.
-5. Clonable `RuntimeHandle` for spawning.
-6. `cfg`-gated networking for non-Linux platforms.
+A local `feature/runtime-hardening` branch (runact 1.4.0, runact-web 0.3.1)
+implements all six proposals:
 
-Each is justified on Runact's own merits; FLY will not block on any of them.
-If (1) and (2) land, FLY can remove the oneshot bridge and simplify cancellation.
+1. Wake-aware `CancellationToken`.
+2. `TaskHandle: Future` + `join()`.
+3. Single timer driver (no thread-per-sleep, no busy poll).
+4. `RuntimeHandle`, `live_task_count`, `drain_tasks`.
+5. `RuntimeConfig::async_workers`.
+6. Linux/Android `net` gating (macOS all-targets check passes).
+
+They are not merged or published yet. FLY keeps the 1.3.3-compatible oneshot
+bridge until then.
+
+### Migration after release
+
+- **Keep `EnterTokio`.** Runact workers still have no Tokio context; this is
+  independent of the new APIs.
+- Replace the oneshot with `TaskHandle::await` (or `join()`), removing one
+  allocation and one wake per request.
+- Replace `Arc<Runtime>` with `RuntimeHandle` for transport-side spawning.
+- Use `drain_tasks(deadline)` before `shutdown()` instead of relying only on
+  the admission counter.
+- Set `async_workers` to avoid oversubscription with Tokio.
+- Keep `CancellationToken` checks in handlers; wake-on-cancel improves
+  `cancelled().await` and `select!`, but termination is still cooperative.
+- `TaskGroup::spawn` still panics on cancel; do not use it for requests.
 
 ## Evidence
 

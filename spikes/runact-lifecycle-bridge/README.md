@@ -18,3 +18,6 @@ It proves five things the FLY architecture depends on:
 5. A transport timeout returns early (504), cancels a token, and the Runact
    task finishes later only if it observes the token. Rust futures cannot be
    force-aborted safely, and Runact's public API exposes no abort.
+
+For the hardened 1.4 bridge (TaskHandle::await, RuntimeHandle, drain,
+cross-executor cancellation), see `spikes/runact-hardened-bridge`.

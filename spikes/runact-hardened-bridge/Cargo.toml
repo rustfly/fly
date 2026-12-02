@@ -1,0 +1,13 @@
+[package]
+name = "runact-hardened-bridge"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Feasibility spike for the Runact 1.4 hardening branch. Not production code.
+# Proves: RuntimeHandle spawns from Tokio tasks; TaskHandle::await replaces the
+# oneshot bridge; cancellation wakes across executors; the single timer driver
+# works under EnterTokio; drain and worker configuration are observable.
+[dependencies]
+runact = { path = "../../../runact" }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync"] }

@@ -4,6 +4,9 @@
 **Date:** 2026-12-02
 **Baseline verified against:** `runact` v1.3.3, `runact-web` v0.3.0 (workspace at
 `/home/azhar/Workspace/rust/runact`), rustc 1.97.1, Linux.
+**Upstream branch:** `feature/runtime-hardening` (runact 1.4.0 / runact-web
+0.3.1, local, pending merge) implements the seven runtime upgrades; see
+[RUNACT_CAPABILITY_ASSESSMENT.md](RUNACT_CAPABILITY_ASSESSMENT.md#status-update--hardening-branch-2026-12-02).
 
 > Build freely. Fly further.
 

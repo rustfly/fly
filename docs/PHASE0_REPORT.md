@@ -42,10 +42,11 @@
    package `fly-cli`, binary `fly`, with an explicit "not affiliated with
    Fly.io" disclaimer. → ADR-0005 (approval required).
 
-5. **Runact is Linux-only today** because its `net` reactor uses `libc::epoll`
-   without platform gating. FLY's hyper transport is portable, but FLY depends
-   on Runact, so macOS/Windows builds will fail until Runact gates that module.
-   This must be documented, and is a concrete upstream conversation.
+5. **Runact is Linux-only in the published 1.3.3** because its `net` reactor uses
+   `libc::epoll` without platform gating. FLY's hyper transport is portable, but
+   FLY depends on Runact, so macOS/Windows builds failed until that module was
+   gated. The hardening branch now cfg-gates `net` to Linux/Android; see the
+   post-review update below.
 
 ## What is technically feasible
 
@@ -155,3 +156,27 @@ acceptance-test harness and the SQLx/reqwest adapter proof before writing the
 server. The architecture is feasible, but its two load-bearing risks —
 cross-executor library compatibility and cancellation semantics — must be
 retired with tests in the first week, not at the end of the phase.
+
+## Post-review update — upstream hardening branch (2026-12-02)
+
+The full runtime upgrade set requested after review is implemented on a local
+`runact` branch `feature/runtime-hardening`:
+
+- wake-aware `CancellationToken`;
+- `TaskHandle` as a `Future` with `join()`;
+- `RuntimeHandle`, `live_task_count`, `drain_tasks`;
+- `RuntimeConfig::async_workers`;
+- single timer driver (no thread-per-timer, no busy-poll);
+- `net` gated to Linux/Android, so macOS builds pass.
+
+Versions: runact 1.4.0, runact-web 0.3.1 (not yet merged or published).
+Verification on the branch: **232 tests pass** (was 199), doctests pass
+(1 ignored), and `clippy -D warnings` is clean on Linux and
+`x86_64-apple-darwin --all-targets`.
+
+A second spike, `spikes/runact-hardened-bridge`, proves the new APIs under
+Tokio: `RuntimeHandle` spawn, `handle.await`, cross-executor cancellation,
+timer driver, drain, and shutdown rejection.
+
+The boundary holds: no HTTP, controller, ORM or FLY type entered Runact.
+`EnterTokio` remains necessary, and `runact-web` still has no HTTP server.

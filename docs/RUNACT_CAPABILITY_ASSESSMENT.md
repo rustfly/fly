@@ -4,6 +4,32 @@
 2026-11-18, rustc 1.97.1. Every "Verified" row was read in source or executed.
 **Scope:** only public API. FLY must not depend on Runact internals.
 
+## Status update — hardening branch (2026-12-02)
+
+A local Runact branch `feature/runtime-hardening` implements the upstream
+proposals below, without adding any web concepts:
+
+| Item | Status |
+|---|---|
+| Wake-aware `CancellationToken` | implemented; `cancel()` wakes waiters |
+| Async `TaskHandle` join | implemented; `TaskHandle: Future` + `join()` |
+| Live task count / drain | `Runtime::live_task_count`, `Runtime::drain_tasks` |
+| Clonable task spawner | `RuntimeHandle::spawn_task` |
+| Configurable executor size | `RuntimeConfig::async_workers` |
+| Single timer driver | `Runtime::sleep`/`timeout`, no thread-per-timer or busy-poll |
+| Platform gating | `net` compiled only on Linux/Android; macOS all-targets check passes |
+
+Versions on the branch: `runact` 1.4.0, `runact-web` 0.3.1. Verification:
+232 lib/integration tests pass (was 199), doctests pass (1 ignored),
+`clippy -D warnings` clean on Linux and `x86_64-apple-darwin --all-targets`.
+
+This is **not merged or published**. FLY continues to target the published
+1.3.3 until release; the migration is described in ADR-0002. Two things do not
+change: `EnterTokio` is still required for Tokio-based handler code, and
+`runact-web` still has no HTTP server. `TaskGroup::spawn` still panics on
+cancellation (unchanged; use `CancellationToken` for cooperative request
+cancellation).
+
 ## Summary
 
 Runact is a real execution runtime and a viable foundation for FLY. It provides
@@ -127,7 +153,7 @@ tool for long-lived services (job workers, connection coordinators) and the
 wrong tool for requests. FLY keeps it in the "services" toolbox. No change
 requested.
 
-### Networking — present, polling, Linux-only
+### Networking — present, polling, Linux/Android only
 
 `src/net/reactor.rs` wraps `epoll`; `TcpListener::accept` loops with
 `thread::sleep(1ms)` on `WouldBlock`; `read_exact` does the same. Runact's
@@ -135,9 +161,10 @@ README states: "stream I/O currently polls; reactor waits are not yet wired into
 the stream API." There is no waker integration, so these types cannot be
 awaited in a future without blocking a worker.
 
-Also, `reactor.rs` uses `libc::epoll_*` without `cfg` gating. Runact therefore
-does not compile for macOS/Windows as published, and FLY inherits Linux-only
-builds until this is gated or a kqueue/IOCP backend exists. Most production
+In the published 1.3.3, `reactor.rs` uses `libc::epoll_*` without `cfg` gating,
+so Runact does not compile for macOS/Windows. The hardening branch gates the
+`net` module to Linux/Android; other platforms build without it (FLY uses hyper
+for HTTP, so it does not need Runact's TCP layer). Most production
 deployments are Linux, but local macOS development would fail. This is a
 portability decision for Runact, not something FLY should patch.
 
