@@ -11,6 +11,8 @@ API style and a structured application style.
 yet. Start with [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) or the
 [docs index](docs/README.md).
 
+**Repository:** <https://github.com/rustfly/fly>
+
 The only executable artifact in this repository is the feasibility spike:
 
 ```sh
